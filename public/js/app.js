@@ -580,6 +580,7 @@ async function ask(text) {
     if (e.name === "AbortError") notes.push("Stopped.");
     else err = "Couldn't reach the assistant. Check your connection and try again.";
   }
+  if (!out && !notes.includes("Stopped.")) err = err || "The assistant took too long to answer. Try again, or ask for something shorter.";
   if (err && !out) { d.classList.add("err"); body.textContent = err; history.pop(); }
   else {
     if (!out) out = "(No answer.)";
