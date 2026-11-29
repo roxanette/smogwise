@@ -1,9 +1,8 @@
-
 # Smogwise 🌫️ — a GenAI winter-smog planner for families and communities
 
 Smogwise helps households get through severe winter smog and urban air pollution. It combines **live air-quality forecasts**, a **transparent exposure model**, and a **Google Gemini assistant** to suggest low-emission daily routines, indoor air-quality hacks and sustainable alternatives tailored to the user's **location and lifestyle**. It also explains the **direct impact** of every choice, both on what the family breathes and on what they put into the air.
 
-> **Live demo:** [smogwise-xi.vercel.app](https://smogwise-xi.vercel.app/) · **Demo video:** `<your video URL>`
+> **Live demo:** [smogwise-xi.vercel.app](https://smogwise-xi.vercel.app/) · **Demo video:** [drive.google.com/file/d/1hIdnPIKcnVn4l06dLZogI4Pv0xdbC8GX/view?usp=sharing](https://drive.google.com/file/d/1hIdnPIKcnVn4l06dLZogI4Pv0xdbC8GX/view?usp=sharing)
 
 ---
 
