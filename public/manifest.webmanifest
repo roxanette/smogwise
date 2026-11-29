@@ -1,0 +1,10 @@
+{
+  "name": "Smogwise",
+  "short_name": "Smogwise",
+  "description": "Winter smog planner for families and communities",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#e9ecef",
+  "theme_color": "#e08a12",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

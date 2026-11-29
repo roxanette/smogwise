@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smogwise · Winter smog planner for families</title>
+<meta name="description" content="A Gemini-powered assistant that helps families and communities get through winter smog: live air quality, low-exposure routines, indoor air hacks and sustainable swaps, with the impact of every choice explained.">
+<meta name="theme-color" content="#e08a12">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the plan</a>
+<header class="top">
+  <div class="brand">
+    <h1>Smog<span>wise</span></h1>
+    <p>A winter smog plan for your household and your street</p>
+  </div>
+  <div class="top-actions">
+    <span class="today" id="today"></span>
+    <button class="btn ghost sm" id="theme" type="button" aria-label="Switch colour theme">Theme</button>
+  </div>
+</header>
+
+<div class="app">
+  <!-- ============ Profile ============ -->
+  <aside class="panel rail" aria-label="Your household">
+    <div>
+      <h2>Your household</h2>
+      <p class="hint">Everything updates as you type. Saved in this browser only.</p>
+    </div>
+
+    <fieldset>
+      <legend>Where &amp; today's air</legend>
+      <div class="field place">
+        <label for="f-place">City or area</label>
+        <div class="place-row">
+          <input type="text" id="f-place" autocomplete="off" placeholder="Search a city…" aria-autocomplete="list" aria-controls="place-list">
+          <button class="btn ghost sm icon" id="locate" type="button" title="Use my location" aria-label="Use my location">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+        </div>
+        <ul class="place-list" id="place-list" role="listbox" hidden></ul>
+      </div>
+      <div class="field">
+        <label for="f-scale">AQI scale</label>
+        <select id="f-scale">
+          <option value="IN">India AQI (CPCB, 0–500)</option>
+          <option value="US">US EPA AQI (0–500)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-aqi">Today's AQI</label>
+        <div class="aqi-in">
+          <input type="number" id="f-aqi" min="0" max="500" step="1">
+          <input type="range" id="f-aqi-r" min="0" max="500" step="1" aria-label="AQI slider">
+        </div>
+        <div class="src-row"><span class="src" id="aqi-src"></span><button class="linkish" id="refresh" type="button">Refresh live data</button></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Who lives here</legend>
+      <div class="row3">
+        <div class="field"><label for="f-adults">Adults</label><input type="number" id="f-adults" min="0" max="20"></div>
+        <div class="field"><label for="f-kids">Children</label><input type="number" id="f-kids" min="0" max="20"></div>
+        <div class="field"><label for="f-elders">Over 65</label><input type="number" id="f-elders" min="0" max="20"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="f-sensitive"> Someone has asthma, COPD, heart disease, or is pregnant</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Home</legend>
+      <div class="row2">
+        <div class="field"><label for="f-windows">Windows</label>
+          <select id="f-windows"><option value="leaky">Gaps / draughty</option><option value="sealed">Well sealed</option></select></div>
+        <div class="field"><label for="f-purifiers">Air purifiers</label>
+          <select id="f-purifiers"><option value="0">None</option><option value="1">1</option><option value="2">2 or more</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="f-heating">Heating</label>
+          <select id="f-heating"><option value="none">None</option><option value="electric">Electric heater</option><option value="gas">Gas heater</option><option value="wood">Wood, coal or angithi</option></select></div>
+        <div class="field"><label for="f-cooking">Cooking fuel</label>
+          <select id="f-cooking"><option value="lpg">LPG / piped gas</option><option value="induction">Induction / electric</option><option value="biomass">Wood, dung or kerosene</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="f-smoke"> We use incense, dhoop, mosquito coils or smoke indoors</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Daily routine</legend>
+      <div class="row2">
+        <div class="field"><label for="f-commute">Work commute</label>
+          <select id="f-commute"><option value="car">Car</option><option value="two-wheeler">Two-wheeler</option><option value="bus">Bus</option><option value="metro">Metro / train</option><option value="walk">Walk / cycle</option><option value="none">No commute</option></select></div>
+        <div class="field"><label for="f-km">Km each way</label><input type="number" id="f-km" min="0" max="100" step="1"></div>
+      </div>
+      <div class="field"><label for="f-wfh">Can work from home?</label>
+        <select id="f-wfh"><option value="never">No</option><option value="some">Some days</option><option value="yes">Every day</option></select></div>
+      <div class="row2">
+        <div class="field"><label for="f-out">Adult hrs outdoors</label><input type="number" id="f-out" min="0" max="16" step="0.5"></div>
+        <div class="field"><label for="f-kidout">Child hrs outdoors</label><input type="number" id="f-kidout" min="0" max="16" step="0.5"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="f-schoolmode">School run</label>
+          <select id="f-schoolmode"><option value="walk">Walk</option><option value="two-wheeler">Two-wheeler</option><option value="car">Car</option><option value="bus">School bus</option><option value="none">No school run</option></select></div>
+        <div class="field"><label for="f-schoolmin">Minutes each way</label><input type="number" id="f-schoolmin" min="0" max="120" step="5"></div>
+      </div>
+      <div class="field"><label for="f-budget">Budget for changes</label>
+        <select id="f-budget"><option value="tight">Tight (DIY first)</option><option value="moderate">Moderate</option><option value="comfortable">Comfortable</option></select></div>
+    </fieldset>
+    <button class="btn ghost" id="reset" type="button">Reset to example household</button>
+  </aside>
+
+  <!-- ============ Main ============ -->
+  <main id="main">
+    <section class="panel" aria-labelledby="st-h">
+      <h2 id="st-h" class="vh">Today's air</h2>
+      <div class="status">
+        <div class="bignum">
+          <span class="unit" id="st-scale"></span>
+          <span class="n" id="st-aqi">—</span>
+          <span class="pill" id="st-pill"></span>
+        </div>
+        <div class="status-body">
+          <p class="headline" id="st-head"></p>
+          <div class="gauge" aria-hidden="true">
+            <div class="bar" id="g-bar"></div>
+            <div class="marker" id="g-marker"></div>
+            <div class="ticks" id="g-ticks"></div>
+          </div>
+          <div class="facts">
+            <div class="fact"><div class="v" id="st-pm">—</div><div class="k">PM2.5, µg/m³</div></div>
+            <div class="fact"><div class="v" id="st-cig">—</div><div class="k">Cigarettes a day if breathed 24 h</div></div>
+            <div class="fact"><div class="v" id="st-who">—</div><div class="k">Times the WHO daily guideline</div></div>
+          </div>
+        </div>
+        <div class="score" title="How much of your avoidable exposure your plan removes">
+          <svg viewBox="0 0 120 120" width="112" height="112" aria-hidden="true">
+            <circle cx="60" cy="60" r="50" class="ring-bg"/>
+            <circle cx="60" cy="60" r="50" class="ring" id="score-ring" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+          </svg>
+          <div class="score-n"><span id="score">0</span><small>Clean Air Score</small></div>
+        </div>
+      </div>
+      <div class="note" id="st-note" hidden></div>
+    </section>
+
+    <section class="panel" aria-labelledby="fc-h" id="forecast-sec">
+      <div class="sec-head">
+        <h2 id="fc-h">Next 36 hours</h2>
+        <p id="fc-sub">Hourly PM2.5 forecast. The shaded band is the cleanest 3-hour daytime window: plan outdoor time there.</p>
+      </div>
+      <div class="chart-wrap" id="chart-wrap">
+        <svg id="chart" viewBox="0 0 760 240" role="img" aria-label="Hourly PM2.5 forecast"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p class="hint" id="fc-src"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="ex-h">
+      <div class="sec-head">
+        <h2 id="ex-h">What your family actually breathes</h2>
+        <p>A typical day split by where the pollution reaches you, before and after the plan you pick below. Tick or untick actions to see the change.</p>
+      </div>
+      <div class="expo" id="expo"></div>
+      <div class="legend">
+        <span><b style="background:var(--seg-out)"></b>Outdoors</span>
+        <span><b style="background:var(--seg-commute)"></b>Commute / school run</span>
+        <span><b style="background:var(--seg-day)"></b>Indoors, awake</span>
+        <span><b style="background:var(--seg-sleep)"></b>Asleep</span>
+      </div>
+      <div class="summary" id="ex-tiles"></div>
+      <p class="explain" id="ex-explain"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="rt-h">
+      <div class="sec-head">
+        <h2 id="rt-h">Today's low-exposure routine</h2>
+        <div class="head-actions">
+          <button class="btn" id="ai-plan" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2l2.2 6.3L20 10l-5.8 1.7L12 18l-2.2-6.3L4 10l5.8-1.7z" fill="currentColor"/></svg>
+            Write my AI plan for today
+          </button>
+        </div>
+      </div>
+      <div class="ai-plan" id="ai-plan-out" hidden></div>
+      <div class="timeline" id="routine"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="pl-h">
+      <div class="sec-head">
+        <h2 id="pl-h">Your plan</h2>
+        <p>Only actions that fit your household are shown. Each chip shows what that action does on its own.</p>
+      </div>
+      <div class="groups" id="plan"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="in-h">
+      <div class="sec-head">
+        <h2 id="in-h">Indoor air hacks</h2>
+        <p>You spend most of the day indoors, so the cheapest gains are usually inside.</p>
+      </div>
+      <div class="cols">
+        <ol class="hacks" id="hacks"></ol>
+        <div class="calc">
+          <h3>Purifier size for a room</h3>
+          <div class="row3">
+            <div class="field"><label for="c-l">Length m</label><input type="number" id="c-l" min="1" max="30" step="0.5" value="3.5"></div>
+            <div class="field"><label for="c-w">Width m</label><input type="number" id="c-w" min="1" max="30" step="0.5" value="4"></div>
+            <div class="field"><label for="c-h">Height m</label><input type="number" id="c-h" min="2" max="6" step="0.1" value="2.8"></div>
+          </div>
+          <div class="out" id="c-out"></div>
+          <p class="hint">Aims for 5 full air changes an hour. Check the CADR for smoke on the box. A bigger number lets you run it on a quieter setting.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="cm-h">
+      <div class="sec-head">
+        <h2 id="cm-h">Do it together</h2>
+        <p>Some of the worst smoke on your street comes from sources one household can't fix alone. The assistant drafts the message for your society or school group.</p>
+      </div>
+      <div class="comm" id="community"></div>
+    </section>
+
+    <section class="panel share" aria-labelledby="sh-h">
+      <div>
+        <h2 id="sh-h">Take your plan with you</h2>
+        <p class="hint">Send it to the family group, stick it on the fridge, or keep a copy.</p>
+      </div>
+      <div class="share-btns">
+        <button class="btn" id="sh-share" type="button">Share</button>
+        <button class="btn ghost" id="sh-copy" type="button">Copy as text</button>
+        <button class="btn ghost" id="sh-dl" type="button">Download .txt</button>
+        <button class="btn ghost" id="sh-print" type="button">Print / PDF</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <details class="method">
+        <summary>How the numbers are worked out</summary>
+        <ul>
+          <li>Live data is the CAMS global atmospheric model via Open-Meteo. India AQI is computed CPCB-style from 24-hour average PM2.5 and PM10; US AQI comes from the service. Models can differ from your nearest monitor, so you can type your own reading over it.</li>
+          <li>A manual AQI is converted back to PM2.5 with CPCB's National AQI breakpoints or the US EPA's 2024 PM2.5 table.</li>
+          <li>The cigarette comparison uses Berkeley Earth's rule of thumb: breathing 22 µg/m³ of PM2.5 for a day is roughly like smoking one cigarette. The WHO 24-hour guideline is 15 µg/m³.</li>
+          <li>Indoor air is modelled as a share of outdoor air: 80% with draughty windows, 55% sealed (60% and 50% after sealing gaps). A right-sized HEPA purifier cuts the room's level by about 65%, a DIY box-fan filter by about 40%. Wood heating multiplies indoor levels by 1.4, biomass cooking by 1.5, incense or coils by 1.15.</li>
+          <li>A well-fitted N95 is counted as removing about 70% of inhaled particles (children's masks: 50%), lower than lab ratings because real fit is imperfect.</li>
+          <li>Commute exposure relative to background air, since roads run more polluted than the city average: car with windows up 0.9 (0.5 on recirculation with a clean cabin filter), two-wheeler 1.5, bus 1.1, metro 0.6, walking or cycling 1.2. Working from home only helps a lot once the home itself is protected.</li>
+          <li>Approximate CO₂ per passenger-km: car 0.17 kg, two-wheeler 0.05, bus 0.04, metro 0.03. Season totals assume a 12-week smog season.</li>
+          <li>The Clean Air Score is 75% how much of your avoidable exposure your plan removes and 25% how many of the emission actions you've taken on.</li>
+          <li>These are planning estimates, not a measurement or medical advice.</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+
+  <!-- ============ Assistant ============ -->
+  <aside class="panel chat" aria-label="Smog assistant">
+    <div class="chat-head">
+      <div>
+        <h2><span class="dot" id="ai-dot"></span>Ask Smogwise</h2>
+        <p id="ai-status">Connecting…</p>
+      </div>
+      <div class="chat-head-r">
+        <label class="vh" for="f-lang">Reply language</label>
+        <select id="f-lang" class="sm"></select>
+        <button class="btn ghost sm" id="clear" type="button">Clear</button>
+      </div>
+    </div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="prompts" id="prompts"></div>
+    <div class="attach" id="attach" hidden>
+      <img id="attach-img" alt="Photo to send">
+      <span>Photo attached</span>
+      <button class="linkish" id="attach-x" type="button">Remove</button>
+    </div>
+    <div class="composer">
+      <div class="tools">
+        <label class="tool" title="Attach a photo (purifier label, mask, room, AQI screenshot)">
+          <input type="file" id="photo" accept="image/*" class="vh">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span class="vh">Attach photo</span>
+        </label>
+        <button class="tool" id="mic" type="button" title="Speak your question" aria-label="Speak your question" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <label class="tool toggle" title="Let the assistant search the web for local news, rules and prices">
+          <input type="checkbox" id="search">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span>Web</span>
+        </label>
+      </div>
+      <div class="send-row">
+        <textarea id="q" placeholder="Ask about masks, purifiers, kids' playtime…" aria-label="Your question"></textarea>
+        <button class="btn" id="send" type="button">Ask</button>
+      </div>
+    </div>
+    <p class="disclaim">Not medical advice. If anyone has trouble breathing, chest pain or bluish lips, get medical help now.</p>
+  </aside>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

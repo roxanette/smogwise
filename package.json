@@ -1,0 +1,14 @@
+{
+  "name": "smogwise",
+  "version": "2.0.0",
+  "description": "Gemini-powered assistant that helps families and communities navigate winter smog: live air quality, low-exposure routines, indoor air hacks and sustainable swaps with their impact explained.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
