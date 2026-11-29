@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
   const ac = new AbortController();
-    res.on("close", () => { if (!res.writableEnded) ac.abort(); });
+  res.on("close", () => { if (!res.writableEnded) ac.abort(); });
   try { await handleAssist(body, send, ac.signal); }
   catch (e) { if (e.name !== "AbortError") { console.error(e); send({ t: "error", v: "Server error. Please try again." }); } }
   res.end();
