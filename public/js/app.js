@@ -315,36 +315,70 @@ async function loadAir({ quiet = false } = {}) {
 }
 function syncAqiInputs() { $("f-aqi").value = P.aqi; $("f-aqi-r").value = P.aqi; }
 
-/* Place search with keyboard support */
-let placeT = null, placeCtrl = null, places = [], sel = -1;
+/* Place search with keyboard support.
+   State names (e.g. "Karnataka") map to their capital, since air data needs a point on the map. */
+const STATE_CAPITALS = {
+  "andhra pradesh": "Amaravati", "arunachal pradesh": "Itanagar", "assam": "Guwahati", "bihar": "Patna",
+  "chhattisgarh": "Raipur", "goa": "Panaji", "gujarat": "Gandhinagar", "haryana": "Chandigarh",
+  "himachal pradesh": "Shimla", "jharkhand": "Ranchi", "karnataka": "Bengaluru", "kerala": "Thiruvananthapuram",
+  "madhya pradesh": "Bhopal", "maharashtra": "Mumbai", "manipur": "Imphal", "meghalaya": "Shillong",
+  "mizoram": "Aizawl", "nagaland": "Kohima", "odisha": "Bhubaneswar", "orissa": "Bhubaneswar", "punjab": "Chandigarh",
+  "rajasthan": "Jaipur", "sikkim": "Gangtok", "tamil nadu": "Chennai", "telangana": "Hyderabad",
+  "tripura": "Agartala", "uttar pradesh": "Lucknow", "up": "Lucknow", "uttarakhand": "Dehradun",
+  "west bengal": "Kolkata", "jammu and kashmir": "Srinagar", "j&k": "Srinagar", "ladakh": "Leh",
+  "ncr": "New Delhi", "delhi ncr": "New Delhi", "puducherry": "Puducherry", "bangalore": "Bengaluru"
+};
+async function findPlaces(q, signal) {
+  const key = q.trim().toLowerCase().replace(/\s+/g, " ");
+  const cap = STATE_CAPITALS[key];
+  if (cap) {
+    const [c, rest] = await Promise.all([searchPlaces(cap, signal), searchPlaces(q.trim(), signal).catch(() => [])]);
+    const top = c.find(x => /india/i.test(x.label)) || c[0];
+    if (top) return [{ ...top, label: `${top.label} · capital of ${q.trim()}` }, ...rest.filter(x => x.label !== top.label)].slice(0, 6);
+  }
+  return searchPlaces(q.trim(), signal);
+}
+let placeT = null, placeCtrl = null, places = [], sel = -1, noMatch = false;
 const list = $("place-list");
 function showPlaces() {
-  list.innerHTML = places.map((p, i) => `<li role="option" id="pl-${i}" aria-selected="${i === sel}" data-i="${i}">${esc(p.label)}</li>`).join("");
-  list.hidden = !places.length;
+  list.innerHTML = noMatch
+    ? `<li class="none" aria-disabled="true">No match. Try a city or town, e.g. Bengaluru</li>`
+    : places.map((p, i) => `<li role="option" id="pl-${i}" aria-selected="${i === sel}" data-i="${i}">${esc(p.label)}</li>`).join("");
+  list.hidden = !places.length && !noMatch;
 }
 function choosePlace(p) {
   P.city = p.name; P.lat = p.lat; P.lon = p.lon;
-  $("f-place").value = p.label; places = []; showPlaces();
+  $("f-place").value = p.label; places = []; noMatch = false; showPlaces();
   save(); loadAir();
+}
+async function runSearch(q) {
+  placeCtrl?.abort(); placeCtrl = new AbortController();
+  places = await findPlaces(q, placeCtrl.signal);
+  sel = places.length ? 0 : -1; noMatch = !places.length; showPlaces();
+  return places;
 }
 $("f-place").addEventListener("input", e => {
   clearTimeout(placeT);
   const q = e.target.value.trim();
-  if (q.length < 2) { places = []; showPlaces(); return; }
-  placeT = setTimeout(async () => {
-    placeCtrl?.abort(); placeCtrl = new AbortController();
-    try { places = await searchPlaces(q, placeCtrl.signal); sel = places.length ? 0 : -1; showPlaces(); } catch { }
-  }, 250);
+  if (q.length < 2) { places = []; noMatch = false; showPlaces(); return; }
+  placeT = setTimeout(() => runSearch(q).catch(() => { }), 300);
 });
-$("f-place").addEventListener("keydown", e => {
-  if (list.hidden) return;
+$("f-place").addEventListener("keydown", async e => {
+  if (e.key === "Enter") {
+    e.preventDefault(); clearTimeout(placeT);
+    if (places[sel]) { choosePlace(places[sel]); return; }
+    const q = e.target.value.trim(); if (q.length < 2) return;
+    try { const r = await runSearch(q); if (r[0]) choosePlace(r[0]); else toast(`Couldn't find "${q}". Try a nearby city.`); }
+    catch (err) { if (err.name !== "AbortError") toast("Place search isn't reachable right now."); }
+    return;
+  }
+  if (list.hidden || !places.length) return;
   if (e.key === "ArrowDown") { sel = Math.min(places.length - 1, sel + 1); showPlaces(); e.preventDefault(); }
   else if (e.key === "ArrowUp") { sel = Math.max(0, sel - 1); showPlaces(); e.preventDefault(); }
-  else if (e.key === "Enter" && places[sel]) { choosePlace(places[sel]); e.preventDefault(); }
-  else if (e.key === "Escape") { places = []; showPlaces(); }
+  else if (e.key === "Escape") { places = []; noMatch = false; showPlaces(); }
 });
-list.addEventListener("mousedown", e => { const li = e.target.closest("li"); if (li) { e.preventDefault(); choosePlace(places[+li.dataset.i]); } });
-$("f-place").addEventListener("blur", () => setTimeout(() => { places = []; showPlaces(); }, 150));
+list.addEventListener("mousedown", e => { const li = e.target.closest("li[data-i]"); if (li) { e.preventDefault(); choosePlace(places[+li.dataset.i]); } });
+$("f-place").addEventListener("blur", () => setTimeout(() => { places = []; noMatch = false; showPlaces(); }, 150));
 $("locate").addEventListener("click", () => {
   if (!navigator.geolocation) { toast("Location isn't available in this browser."); return; }
   toast("Finding your location…");

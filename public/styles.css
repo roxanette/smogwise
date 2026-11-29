@@ -91,8 +91,8 @@ input[type=range]{width:100%;accent-color:var(--accent-fill)}
 .place-row{display:flex;gap:6px}
 .place-list{position:absolute;z-index:5;top:100%;left:0;right:0;margin:4px 0 0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0 / .15)}
 .place-list li{padding:7px 9px;border-radius:6px;cursor:pointer;font-size:.86rem}
+.place-list li.none{cursor:default;color:var(--muted)}
 .place-list li[aria-selected="true"],.place-list li:hover{background:var(--accent-soft)}
-
 main{display:flex;flex-direction:column;gap:20px;min-width:0}
 section.panel{padding:20px}
 .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
